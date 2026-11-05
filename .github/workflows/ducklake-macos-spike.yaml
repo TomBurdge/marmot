@@ -1,0 +1,80 @@
+# Throwaway spike, not for merging: builds a duckdb-go test binary with the
+# ducklake extension compiled in, for macOS, in goreleaser-cross (as the
+# plugin release would), then runs it on real macOS runners.
+name: ducklake macOS spike
+
+on:
+  push:
+    branches: [spike/ducklake-macos]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      W: ${{ github.workspace }}/work
+      GOMODCACHE: ${{ github.workspace }}/gomod
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.25"
+          cache: false
+
+      - name: Fetch DuckDB headers, pinned ducklake + DuckDB's patches, CRoaring
+        run: |
+          mkdir -p "$W"
+          git clone --quiet --depth 1 --branch v2.0.0 https://github.com/duckdb/duckdb.git "$W/src-duckdb"
+          grep GIT_TAG "$W/src-duckdb/.github/config/extensions/ducklake.cmake"
+          git init -q "$W/src-ducklake"
+          git -C "$W/src-ducklake" fetch -q --depth 1 https://github.com/duckdb/ducklake 417a9117f590e8141742ac0579d02f6a90162e37
+          git -C "$W/src-ducklake" checkout -q FETCH_HEAD
+          for p in "$W"/src-duckdb/.github/patches/extensions/ducklake/*.patch; do git -C "$W/src-ducklake" apply "$p"; done
+          git clone --quiet --depth 1 --branch v4.7.2 https://github.com/RoaringBitmap/CRoaring "$W/src-croaring"
+
+      - name: Download Go modules (prebuilt DuckDB static libs)
+        run: go -C spike/prog mod download
+
+      - name: Build darwin binaries in goreleaser-cross
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp/home -e GOCACHE=/tmp/gocache -e GOMODCACHE=/gomod \
+            -e GOPROXY=off -e GOFLAGS=-mod=mod -e GOTOOLCHAIN=local -e MACOSX_DEPLOYMENT_TARGET=11.0 \
+            -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -v "$GOMODCACHE:/gomod" \
+            --entrypoint /bin/bash ghcr.io/goreleaser/goreleaser-cross:v1.26.0 \
+            "$GITHUB_WORKSPACE/spike/build/run-cross.sh" "$W" "$GITHUB_WORKSPACE/spike/prog" darwin-amd64 darwin-arm64
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: spike-binaries
+          path: work/bin/
+
+  run:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: darwin-arm64
+          - os: macos-15-intel
+            target: darwin-amd64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: spike-binaries
+          path: bin
+
+      - name: Run the cross-built binary on ${{ matrix.os }}
+        run: |
+          BIN=bin/spike-ducklake-${{ matrix.target }}
+          chmod +x "$BIN"
+          uname -m; sw_vers; file "$BIN"
+          codesign -dv "$BIN" 2>&1 || echo "NOTE: binary is not signed"
+          LAKE=$(mktemp -d)
+          "$BIN" create "$LAKE"
+          "$BIN" "$LAKE/meta.ducklake"
