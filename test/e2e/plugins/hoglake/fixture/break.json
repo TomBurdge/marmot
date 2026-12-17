@@ -1,0 +1,8 @@
+[
+  {"method": "DELETE", "path": "/v1/catalogs/shop/namespaces/sales/views/big_orders?author=e2e&message=break"},
+  {
+    "method": "POST",
+    "path": "/v1/catalogs/shop/namespaces/sales/views",
+    "body": {"name": "big_orders", "sql": "SELECT 1", "dialect": "spark"}
+  }
+]

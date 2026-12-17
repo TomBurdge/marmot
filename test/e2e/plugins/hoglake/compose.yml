@@ -1,0 +1,34 @@
+# Postgres 18 and the hoglake server the hoglake plugin test seeds through hoglake's REST API and discovers. Hoglake needs no object store for metadata-only work, so its S3 settings name an address it never contacts. Pinned by digest; the tag is a note.
+services:
+  postgres:
+    image: postgres@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1 # postgres:18
+    environment:
+      POSTGRES_USER: hoglake
+      POSTGRES_PASSWORD: hoglake
+      POSTGRES_DB: hoglake
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -U hoglake -d hoglake -h 127.0.0.1"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+  hoglake:
+    image: ghcr.io/posthog/hoglake-server@sha256:1160e3f4f36fd23a780cb845ea85341c5635a1785e88dfab52338c85a28d6d09 # ghcr.io/posthog/hoglake-server:d510e91bddd2d9400718db6f5da76225093e153d
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      HOGLAKE_JDBC_URL: jdbc:postgresql://postgres:5432/hoglake
+      HOGLAKE_DB_USER: hoglake
+      HOGLAKE_DB_PASSWORD: hoglake
+      HOGLAKE_S3_ENDPOINT: http://unused.invalid:9000
+      HOGLAKE_S3_ACCESS_KEY: unused
+      HOGLAKE_S3_SECRET_KEY: unused
+    ports:
+      - "127.0.0.1::8080"
+    mem_limit: 1024m
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 1s
+      timeout: 3s
+      retries: 120
