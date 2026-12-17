@@ -1,0 +1,33 @@
+[
+  {"method": "POST", "path": "/v1/catalogs", "body": {"name": "shop", "data_path": "s3://lake/shop/"}},
+  {"method": "POST", "path": "/v1/catalogs/shop/namespaces", "body": {"name": "sales"}},
+  {
+    "method": "POST",
+    "path": "/v1/catalogs/shop/namespaces/sales/tables",
+    "body": {
+      "name": "orders",
+      "columns": [
+        {"name": "id", "type": "long", "nullable": false, "comment": "Order key"},
+        {"name": "amount", "type": "decimal", "type_params": {"precision": 10, "scale": 2}},
+        {"name": "labels", "type": "list", "children": [{"name": "element", "type": "string"}]},
+        {"name": "placed_at", "type": "timestamptz"}
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/v1/catalogs/shop/namespaces/sales/tables",
+    "body": {
+      "name": "customers",
+      "columns": [
+        {"name": "id", "type": "long"},
+        {"name": "email", "type": "string"}
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/v1/catalogs/shop/namespaces/sales/views",
+    "body": {"name": "big_orders", "sql": "SELECT id FROM orders WHERE amount > 100", "dialect": "trino"}
+  }
+]

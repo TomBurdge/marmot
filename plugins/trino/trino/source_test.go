@@ -159,6 +159,8 @@ func mappedConfig() *Config {
 			"ch":   {},
 			"dl":   {},
 			"pgno": {Zone: "x"},
+			"hl":   {Zone: "prod-eu", Database: "prod"},
+			"hlno": {},
 		},
 	}
 }
@@ -179,6 +181,7 @@ func TestTargetFor_MappedCatalogsGetTheNativeIdentity(t *testing.T) {
 		{"clickhouse database and table", "ch", "clickhouse", "analytics", "events", "mrn://asset/table/clickhouse/analytics.events"},
 		{"iceberg namespace and table", "ice", "iceberg", "warehouse", "orders", "mrn://asset/table/iceberg/warehouse.orders"},
 		{"delta lake is named by table", "dl", "delta_lake", "default", "events", "mrn://asset/table/delta-lake/events"},
+		{"hoglake catalog comes from the map", "hl", "hoglake", "analytics", "events", "mrn://asset/table/hoglake@prod-eu/prod.analytics.events"},
 	}
 
 	for _, tt := range tests {
@@ -207,6 +210,15 @@ func TestTargetFor_ConnectorNeedingADatabaseWithoutOneIsATrinoAsset(t *testing.T
 
 	assert.False(t, target.Native)
 	assert.Equal(t, "mrn://asset/table/trino/pgno.public.products", target.mrn("Table"))
+}
+
+func TestTargetFor_HoglakeWithoutADatabaseIsATrinoAsset(t *testing.T) {
+	cfg := mappedConfig()
+	target := cfg.targetFor("hlno", "hoglake", "analytics", "events")
+
+	assert.False(t, target.Native)
+	assert.Equal(t, "mrn://asset/table/trino/hlno.analytics.events", target.mrn("Table"))
+	assert.Contains(t, cfg.unmappedReason("hlno", "hoglake"), "database")
 }
 
 func TestTargetFor_UnknownConnectorIsATrinoAsset(t *testing.T) {

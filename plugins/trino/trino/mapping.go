@@ -12,7 +12,7 @@ const trinoProvider = "Trino"
 // CatalogMapping says which native system a Trino catalog reads, so its tables get the MRN the native plugin gives them.
 type CatalogMapping struct {
 	Zone     string `json:"zone,omitempty" description:"Zone of the native plugin that discovers this system"`
-	Database string `json:"database,omitempty" description:"Database the catalog points at on the native system. Required for connectors whose native names start with a database, such as PostgreSQL, SQL Server, Oracle, Redshift, Snowflake and BigQuery (the project)"`
+	Database string `json:"database,omitempty" description:"Database the catalog points at on the native system. Required for connectors whose native names start with a database, such as PostgreSQL, SQL Server, Oracle, Redshift, Snowflake, BigQuery (the project) and Hoglake (the hoglake catalog)"`
 }
 
 // connectorInfo describes the native identity of the tables behind one Trino connector.
@@ -57,6 +57,8 @@ var connectorMap = map[string]connectorInfo{
 	"delta_lake": {Provider: "Delta Lake", Path: tableOnly},
 	"hive":       {Provider: "Hive", Path: schemaTable},
 	"hudi":       {Provider: "Hudi", Path: schemaTable},
+	// A Trino catalog reads one hoglake catalog, which its catalog_map entry names as the database.
+	"hoglake": {Provider: "Hoglake", NeedsDatabase: true, Path: dbSchemaTable},
 
 	// NoSQL / document / key-value
 	"mongodb":   {Provider: "MongoDB", Path: schemaTable},

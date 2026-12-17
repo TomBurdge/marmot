@@ -13,9 +13,12 @@ catalog_map:
     database: shop     # the database the catalog points at
   lake:
     zone: ""           # Hive or Iceberg catalogs need no database
+  hoglake_prod:
+    zone: ""           # the zone option of the Hoglake plugin
+    database: prod     # the hoglake catalog the Trino catalog reads
 ```
 
-A mapped table gets the native plugin's MRN, for example `mrn://asset/table/postgresql@prod-eu/shop.public.orders`. `database` is required for PostgreSQL, SQL Server, Oracle, Redshift and Snowflake (the database) and BigQuery (the project); without it such a catalog is treated as unmapped. Query grants resolve tables the same way. Set `zone` on the plugin itself to tell two Trino clusters apart.
+A mapped table gets the native plugin's MRN, for example `mrn://asset/table/postgresql@prod-eu/shop.public.orders`. `database` is required for PostgreSQL, SQL Server, Oracle, Redshift and Snowflake (the database), BigQuery (the project) and Hoglake (the hoglake catalog, which the Trino catalog's `hoglake.catalog` setting names); without it such a catalog is treated as unmapped. Query grants resolve tables the same way. Set `zone` on the plugin itself to tell two Trino clusters apart.
 
 ## Required permissions
 

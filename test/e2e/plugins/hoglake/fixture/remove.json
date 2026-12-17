@@ -1,0 +1,3 @@
+[
+  {"method": "DELETE", "path": "/v1/catalogs/shop/namespaces/sales/tables/customers?author=e2e&message=remove"}
+]

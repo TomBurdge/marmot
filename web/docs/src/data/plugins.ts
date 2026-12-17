@@ -264,6 +264,12 @@ export const plugins: Plugin[] = [
     docId: "Plugins/Hive",
   },
   {
+    id: "hoglake",
+    name: "Hoglake",
+    description: "Discover catalogs, namespaces, tables and views from Hoglake servers",
+    icon: "mdi:database",
+  },
+  {
     id: "iceberg",
     name: "Iceberg",
     description: "Discover namespaces, tables and views from Iceberg catalogs (REST and AWS Glue)",

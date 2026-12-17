@@ -1,0 +1,104 @@
+{
+  "plugin": "hoglake",
+  "trace": [
+    "plugins/hoglake/hoglake/source.go Validate/Discover: host only, so no auth header; include_views and verify_ssl default true via ApplyDefaults (key absent); every catalog /v1/catalogs lists (shop), then namespaces, tables (one GET per table with totals=false) and views",
+    "assets.go newAsset: MRN BaseConfig.AssetMRN(type, Hoglake, path...) -> mrn://asset/<type>/hoglake@<zone>/<dotted path>; name is the last path part; providers [Hoglake]; tags from config (none, so []); description from the table comment, none for catalogs, namespaces and views (the seed sets no table comment)",
+    "assets.go catalogAsset: metadata data_path only (s3://lake/shop/ from seed.json); totals are statistics, not compared here",
+    "assets.go namespaceAsset: metadata catalog and namespace",
+    "assets.go tableAsset: metadata = the table's custom properties (none in the seed) then catalog, namespace, table_uuid (server-assigned UUID, volatile nonempty); partition_spec and sort_spec only when the table has them (the seed creates neither); columns via pluginsdk.Column: column_name, data_type from typeString (decimal -> decimal(10,2) from type_params, list -> list<element type>), is_nullable from nullable with hoglake's default true, description from the column comment when set",
+    "assets.go viewAsset: metadata catalog, namespace (as listed), view_uuid (server-assigned, volatile nonempty), dialect (trino from seed.json)",
+    "source.go discoverCatalog/discoverNamespace: CONTAINS edges catalog -> namespace, namespace -> each table and each view",
+    "Removal is documented in web/docs/docs/MRNs/index.md: a pipeline that stops seeing an asset withdraws it and Marmot deletes it when nothing else describes it"
+  ],
+  "assets": [
+    {
+      "mrn": "mrn://asset/catalog/hoglake@${ZONE}/shop",
+      "type": "Catalog",
+      "name": "shop",
+      "providers": ["Hoglake"],
+      "description": null,
+      "tags": [],
+      "metadata": {
+        "data_path": "s3://lake/shop/"
+      }
+    },
+    {
+      "mrn": "mrn://asset/namespace/hoglake@${ZONE}/shop.sales",
+      "type": "Namespace",
+      "name": "sales",
+      "providers": ["Hoglake"],
+      "description": null,
+      "tags": [],
+      "metadata": {
+        "catalog": "shop",
+        "namespace": "sales"
+      }
+    },
+    {
+      "mrn": "mrn://asset/table/hoglake@${ZONE}/shop.sales.orders",
+      "type": "Table",
+      "name": "orders",
+      "providers": ["Hoglake"],
+      "description": null,
+      "tags": [],
+      "metadata": {
+        "catalog": "shop",
+        "namespace": "sales"
+      },
+      "volatile_metadata": {
+        "table_uuid": "nonempty"
+      },
+      "columns": [
+        {"column_name": "id", "data_type": "long", "is_nullable": false, "description": "Order key"},
+        {"column_name": "amount", "data_type": "decimal(10,2)", "is_nullable": true},
+        {"column_name": "labels", "data_type": "list<string>", "is_nullable": true},
+        {"column_name": "placed_at", "data_type": "timestamptz", "is_nullable": true}
+      ]
+    },
+    {
+      "mrn": "mrn://asset/table/hoglake@${ZONE}/shop.sales.customers",
+      "type": "Table",
+      "name": "customers",
+      "providers": ["Hoglake"],
+      "description": null,
+      "tags": [],
+      "metadata": {
+        "catalog": "shop",
+        "namespace": "sales"
+      },
+      "volatile_metadata": {
+        "table_uuid": "nonempty"
+      },
+      "columns": [
+        {"column_name": "id", "data_type": "long", "is_nullable": true},
+        {"column_name": "email", "data_type": "string", "is_nullable": true}
+      ]
+    },
+    {
+      "mrn": "mrn://asset/view/hoglake@${ZONE}/shop.sales.big_orders",
+      "type": "View",
+      "name": "big_orders",
+      "providers": ["Hoglake"],
+      "description": null,
+      "tags": [],
+      "metadata": {
+        "catalog": "shop",
+        "namespace": "sales",
+        "dialect": "trino"
+      },
+      "volatile_metadata": {
+        "view_uuid": "nonempty"
+      }
+    }
+  ],
+  "lineage": [
+    {"source": "mrn://asset/catalog/hoglake@${ZONE}/shop", "target": "mrn://asset/namespace/hoglake@${ZONE}/shop.sales", "type": "CONTAINS"},
+    {"source": "mrn://asset/namespace/hoglake@${ZONE}/shop.sales", "target": "mrn://asset/table/hoglake@${ZONE}/shop.sales.orders", "type": "CONTAINS"},
+    {"source": "mrn://asset/namespace/hoglake@${ZONE}/shop.sales", "target": "mrn://asset/table/hoglake@${ZONE}/shop.sales.customers", "type": "CONTAINS"},
+    {"source": "mrn://asset/namespace/hoglake@${ZONE}/shop.sales", "target": "mrn://asset/view/hoglake@${ZONE}/shop.sales.big_orders", "type": "CONTAINS"}
+  ],
+  "run": {
+    "assets_created": 5,
+    "lineage_created": 4
+  }
+}
